@@ -1,0 +1,121 @@
+// Haircon — Prisma schema
+// Neon (serverless Postgres) via prisma-client-js.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Users ----------
+
+enum Role {
+  CUSTOMER
+  STYLIST
+  ADMIN
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  role           Role     @default(CUSTOMER)
+  phone          String?
+  // noShowCount feeds the deposit-risk rule: any customer with >0 past no-shows
+  // is required to pay a deposit for future bookings. See src/lib/risk.ts.
+  noShowCount    Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  stylistProfile StylistProfile?
+  bookings       Booking[]        @relation("CustomerBookings")
+}
+
+// ---------- Stylists ----------
+
+model StylistProfile {
+  id           String           @id @default(cuid())
+  userId       String           @unique
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio          String?
+  workingHours WorkingHours[]
+  services     StylistService[]
+  bookings     Booking[]        @relation("StylistBookings")
+}
+
+// Weekly recurring availability. dayOfWeek 0 = Sunday .. 6 = Saturday.
+// startTime / endTime are stored as "HH:mm" 24h strings so the scheduling code
+// can combine them with any concrete date without timezone drift.
+model WorkingHours {
+  id        String         @id @default(cuid())
+  stylistId String
+  stylist   StylistProfile @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+  dayOfWeek Int
+  startTime String
+  endTime   String
+
+  @@index([stylistId, dayOfWeek])
+}
+
+// ---------- Services ----------
+
+model Service {
+  name            String
+  id              String           @id @default(cuid())
+  description     String?
+  // Real service duration in minutes. Availability slots are computed from
+  // this — we deliberately do NOT use fixed 30-min bins.
+  durationMinutes Int
+  price           Decimal          @db.Decimal(10, 2)
+  // Optional hero image URL. Admin-maintained; nullable so services created
+  // via the API without an image still work.
+  imageUrl        String?
+  stylists        StylistService[]
+  bookings        Booking[]
+}
+
+// Join table — a stylist can only be picked for services they're tagged for.
+model StylistService {
+  stylistId String
+  serviceId String
+  stylist   StylistProfile @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+  service   Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([stylistId, serviceId])
+}
+
+// ---------- Bookings ----------
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Booking {
+  id              String         @id @default(cuid())
+  customerId      String
+  customer        User           @relation("CustomerBookings", fields: [customerId], references: [id])
+  stylistId       String
+  stylist         StylistProfile @relation("StylistBookings", fields: [stylistId], references: [id])
+  serviceId       String
+  service         Service        @relation(fields: [serviceId], references: [id])
+  startTime       DateTime
+  endTime         DateTime
+  status          BookingStatus  @default(PENDING)
+  // requiresDeposit is decided at creation time by src/lib/risk.ts and frozen
+  // so later rule changes don't retroactively invalidate a booking.
+  requiresDeposit Boolean        @default(false)
+  depositPaid     Boolean        @default(false)
+  depositAmount   Decimal?       @db.Decimal(10, 2)
+  paystackRef     String?
+  createdAt       DateTime       @default(now())
+
+  @@index([stylistId, startTime])
+  @@index([customerId, startTime])
+}
