@@ -25,6 +25,8 @@ const STYLIST_EMAIL = envOr("DEMO_STYLIST_EMAIL", "ada@haircon.test");
 const STYLIST_PASSWORD = envOr("DEMO_STYLIST_PASSWORD", "password123");
 const STYLIST2_EMAIL = envOr("DEMO_STYLIST2_EMAIL", "tolu@haircon.test");
 const STYLIST2_PASSWORD = envOr("DEMO_STYLIST2_PASSWORD", "password123");
+const STYLIST3_EMAIL = envOr("DEMO_STYLIST3_EMAIL", "nneka@haircon.test");
+const STYLIST3_PASSWORD = envOr("DEMO_STYLIST3_PASSWORD", "password123");
 const CUSTOMER_EMAIL = envOr("DEMO_CUSTOMER_EMAIL", "chidi@haircon.test");
 const CUSTOMER_PASSWORD = envOr("DEMO_CUSTOMER_PASSWORD", "password123");
 const RISK_EMAIL = envOr("DEMO_RISK_CUSTOMER_EMAIL", "fatima@haircon.test");
@@ -41,14 +43,21 @@ async function main() {
 
   // Each demo account can have its own password via env vars. Hash them once
   // per unique password rather than once per user for efficiency.
-  const [adminHash, stylistHash, stylist2Hash, customerHash, riskHash] =
-    await Promise.all([
-      hash(ADMIN_PASSWORD, 12),
-      hash(STYLIST_PASSWORD, 12),
-      hash(STYLIST2_PASSWORD, 12),
-      hash(CUSTOMER_PASSWORD, 12),
-      hash(RISK_PASSWORD, 12),
-    ]);
+  const [
+    adminHash,
+    stylistHash,
+    stylist2Hash,
+    stylist3Hash,
+    customerHash,
+    riskHash,
+  ] = await Promise.all([
+    hash(ADMIN_PASSWORD, 12),
+    hash(STYLIST_PASSWORD, 12),
+    hash(STYLIST2_PASSWORD, 12),
+    hash(STYLIST3_PASSWORD, 12),
+    hash(CUSTOMER_PASSWORD, 12),
+    hash(RISK_PASSWORD, 12),
+  ]);
 
   // ---------- Users ----------
   const admin = await db.user.create({
@@ -91,8 +100,8 @@ async function main() {
   const stylistNneka = await db.user.create({
     data: {
       name: "Nneka Okafor",
-      email: "nneka@haircon.test",
-      passwordHash: stylistHash,
+      email: STYLIST3_EMAIL,
+      passwordHash: stylist3Hash,
       role: "STYLIST",
       stylistProfile: {
         create: { bio: "Color, retouch, and blowout stylist." },
@@ -227,6 +236,7 @@ async function main() {
   console.log(`Admin login:    ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
   console.log(`Stylist Ada:    ${STYLIST_EMAIL} / ${STYLIST_PASSWORD}`);
   console.log(`Stylist Tolu:   ${STYLIST2_EMAIL} / ${STYLIST2_PASSWORD}`);
+  console.log(`Stylist Nneka:  ${STYLIST3_EMAIL} / ${STYLIST3_PASSWORD}`);
   console.log(`Customer login: ${CUSTOMER_EMAIL} / ${CUSTOMER_PASSWORD}`);
   console.log(`Risk demo:      ${RISK_EMAIL} (noShowCount=1)`);
   void admin;

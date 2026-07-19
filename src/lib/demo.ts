@@ -39,6 +39,13 @@ export function demoAccounts(): DemoAccount[] {
       hint: "Barber-side calendar — shorter services, quicker turnover.",
     },
     {
+      label: "Stylist — Nneka (colour, blowouts)",
+      role: "STYLIST",
+      email: envOr("DEMO_STYLIST3_EMAIL", "nneka@haircon.test"),
+      password: envOr("DEMO_STYLIST3_PASSWORD", "password123"),
+      hint: "Colour room — long services, higher deposits in play.",
+    },
+    {
       label: "Customer",
       role: "CUSTOMER",
       email: envOr("DEMO_CUSTOMER_EMAIL", "chidi@haircon.test"),
